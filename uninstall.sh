@@ -1,15 +1,49 @@
 #!/usr/bin/env bash
-# Remove the bar screen dashboard. Keeps your settings and browser profile unless --purge.
+# Remove the bar screen dashboard.
+#   ./uninstall.sh            for you: undoes your window rule and lock clock, removes a
+#                             single-user install; with a system-wide install it is turned
+#                             off for you only (systemctl --user mask)
+#   ./uninstall.sh --purge    ... and deletes your settings and browser profile
+#   sudo ./uninstall.sh --system
+#                             removes the system-wide install. Each user should run
+#                             ./uninstall.sh first (or the lock screen keeps the copy of
+#                             Plasma's lock screen, without the clock).
 set -uo pipefail
 NAME=bar-screen-dashboard
+PURGE=0 SYSTEM=0
+for a in "$@"; do
+    case "$a" in
+        --purge) PURGE=1 ;;
+        --system) SYSTEM=1 ;;
+        *) echo "unknown option: $a" >&2; exit 2 ;;
+    esac
+done
+
+if ((SYSTEM)); then
+    [ "$(id -u)" = 0 ] || { echo "--system needs root: sudo $0 --system" >&2; exit 1; }
+    systemctl --global disable $NAME.service >/dev/null 2>&1
+    rm -f /etc/systemd/user/$NAME.service
+    rm -rf /usr/local/share/$NAME /usr/local/share/plasma/wallpapers/org.kde.barscreenlock
+    ((PURGE)) && rm -rf /etc/$NAME
+    echo "Removed the system-wide install. Running dashboards stop at each user's next login."
+    exit 0
+fi
+
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/$NAME"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/$NAME"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/$NAME"
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DROPIN="$UNITDIR/plasma-ksmserver.service.d/bar-screen-lock.conf"
 
-systemctl --user disable --now $NAME.service >/dev/null 2>&1
-rm -f "$UNITDIR/$NAME.service"
+systemctl --user stop $NAME.service >/dev/null 2>&1
+if [ -f "$UNITDIR/$NAME.service" ] && [ ! -L "$UNITDIR/$NAME.service" ]; then
+    systemctl --user disable $NAME.service >/dev/null 2>&1
+    rm -f "$UNITDIR/$NAME.service"
+fi
+if [ -f /etc/systemd/user/$NAME.service ]; then
+    systemctl --user mask $NAME.service >/dev/null 2>&1
+    echo "Turned off for you (system-wide install stays for others; undo: systemctl --user unmask $NAME)."
+fi
 systemctl --user daemon-reload
 
 # window rule
@@ -17,7 +51,8 @@ if command -v kwriteconfig6 >/dev/null; then
     rules=$(kreadconfig6 --file kwinrulesrc --group General --key rules | tr ',' '\n' | grep -vx "$NAME" | paste -sd, -)
     kwriteconfig6 --file kwinrulesrc --group General --key rules "$rules"
     kwriteconfig6 --file kwinrulesrc --group General --key count "$(tr ',' '\n' <<<"$rules" | grep -c .)"
-    for k in Description wmclass wmclasscomplete wmclassmatch noborder noborderrule skiptaskbar skiptaskbarrule \
+    kwriteconfig6 --file kwinrulesrc --group "$NAME" --key Description --delete
+    for k in wmclass wmclasscomplete wmclassmatch noborder noborderrule skiptaskbar skiptaskbarrule \
              skippager skippagerrule skipswitcher skipswitcherrule desktops desktopsrule acceptfocus acceptfocusrule; do
         kwriteconfig6 --file kwinrulesrc --group "$NAME" --key "$k" --delete
     done
@@ -27,18 +62,20 @@ fi
 # lock screen clock
 if [ -f "$DROPIN" ] || [ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin 2>/dev/null)" = org.kde.barscreenlock ]; then
     prev=$(kreadconfig6 --file kscreenlockerrc --group Greeter --key BarScreenPreviousPlugin)
-    kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin "${prev:-org.kde.image}"
+    if [ "$(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin)" = org.kde.barscreenlock ]; then
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin "${prev:-org.kde.image}"
+    fi
     kwriteconfig6 --file kscreenlockerrc --group Greeter --key BarScreenPreviousPlugin --delete
     rm -f "$DROPIN"
     rmdir "$(dirname "$DROPIN")" 2>/dev/null
     rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.barscreenlock"
-    kpackagetool6 -t Plasma/Wallpaper --remove org.kde.barscreenlock >/dev/null 2>&1
     echo "Lock screen clock removed; log out and back in to finish."
 fi
+rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers/org.kde.barscreenlock"
 
 rm -rf "${DEST:?}"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/$NAME"
-if [ "${1:-}" = "--purge" ]; then
+if ((PURGE)); then
     rm -rf "${CONF:?}" "${STATE:?}"
 fi
-echo "Removed $NAME."
+echo "Removed $NAME for $(id -un)."

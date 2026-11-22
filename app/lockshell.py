@@ -6,13 +6,14 @@ a short bar screen. The lock screen wallpaper (org.kde.barscreenlock) draws its 
 centred clock there, so this copy hides Plasma's clock on very wide screens only.
 
 The whole package is re-copied from the installed one and lockscreen/LockScreenUi.qml
-is re-patched from the installed version on every run (run at login by
-bar-screen-dashboard.service). If a Plasma update changes the file so the patch no longer
+is re-patched from the installed version on every run (run at login via
+setup_user.py). If a Plasma update changes the file so the patch no longer
 applies, the original file is used unchanged: worst case two clocks, never a broken
 lock screen.
 
 ksmserver (which starts the lock screen) is pointed at this package with
-PLASMA_DEFAULT_SHELL in ~/.config/systemd/user/plasma-ksmserver.service.d/bar-screen-lock.conf.
+PLASMA_DEFAULT_SHELL in ~/.config/systemd/user/plasma-ksmserver.service.d/bar-screen-lock.conf
+(written by setup_user.py).
 """
 import json
 import os
@@ -64,12 +65,6 @@ def build():
         print("lockshell: patched LockScreenUi.qml")
 
 
-DROPIN = os.path.expanduser("~/.config/systemd/user/plasma-ksmserver.service.d/bar-screen-lock.conf")
-
 if __name__ == "__main__":
-    import sys
-    # The service runs this at every login with --if-enabled: only rebuild when the
-    # lock screen clock was installed (./install.sh --lock-clock).
-    if "--if-enabled" in sys.argv and not os.path.exists(DROPIN):
-        raise SystemExit(0)
+    # Run at every login by setup_user.py when BAR_LOCK_CLOCK=1.
     build()

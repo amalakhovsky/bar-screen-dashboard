@@ -42,21 +42,40 @@ clock with the date and outside temperature.
 ```sh
 git clone https://github.com/amalakhovsky/bar-screen-dashboard
 cd bar-screen-dashboard
-./install.sh               # dashboard only
-./install.sh --lock-clock  # plus the lock screen clock (KDE Plasma), then log out and in
+./install.sh               # just for you
+./install.sh --lock-clock  # plus the lock screen clock (KDE Plasma)
 ```
 
 It installs to `~/.local/share/bar-screen-dashboard`, runs as the systemd user service
 `bar-screen-dashboard`, and keeps its own browser profile in
-`~/.local/state/bar-screen-dashboard`, separate from your normal browser.
+`~/.local/state/bar-screen-dashboard`, separate from your normal browser. The lock
+screen clock starts working from your next login.
 
-To update, `git pull` and run `./install.sh` again. To remove, `./uninstall.sh`
-(`--purge` also deletes settings and the browser profile).
+### For every account on the computer
+
+```sh
+sudo ./install.sh --system               # or: sudo ./install.sh --system --lock-clock
+```
+
+This installs to `/usr/local/share/bar-screen-dashboard` and enables the service for
+all users (`systemctl --global`). Nothing is written into anyone's home as root: each
+account sets up its own window rule (and lock clock) at its next login, and gets its
+own browser profile and port, so fast user switching works. Shared settings go in
+`/etc/bar-screen-dashboard/config.env`; a user's own
+`~/.config/bar-screen-dashboard/config.env` wins over it. A user who doesn't want it
+runs `./uninstall.sh`, which turns it off for that account only.
+
+### Update and remove
+
+To update, `git pull` and run the same install command again. To remove,
+`./uninstall.sh` (`--purge` also deletes settings and the browser profile); for a
+system-wide install, each user runs `./uninstall.sh` and then an admin runs
+`sudo ./uninstall.sh --system`.
 
 ## Settings
 
-`~/.config/bar-screen-dashboard/config.env`, then
-`systemctl --user restart bar-screen-dashboard`:
+`~/.config/bar-screen-dashboard/config.env` (system-wide install: also
+`/etc/bar-screen-dashboard/config.env`), then `systemctl --user restart bar-screen-dashboard`:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -65,7 +84,8 @@ To update, `git pull` and run `./install.sh` again. To remove, `./uninstall.sh`
 | `BAR_BROWSER` | first found | Path to Chrome/Chromium |
 | `BAR_LAT`, `BAR_LON` | empty | Location for the temperature; empty = reuse the [Weather Glance](https://github.com/amalakhovsky/plasma-weather-glance) widget's location, if present |
 | `BAR_UNITS` | `auto` | `celsius`, `fahrenheit`, or `auto` (Weather Glance's setting, else your locale) |
-| `BAR_PORT` | `8765` | Local port (listens on 127.0.0.1 only) |
+| `BAR_LOCK_CLOCK` | `0` | `1` = clock and temperature on the bar screen while locked (KDE Plasma 6; from the next login) |
+| `BAR_PORT` | `8765` + uid % 1000 | Local port (listens on 127.0.0.1 only); one per account by default |
 | `BAR_QUERY` | empty | Page options: `bars=0` (no bars), `debug`, `force=playing`, `cycle=12` (preview presets quickly), `demo` (made-up track and cover art, for screenshots) |
 
 The look (preset list, timing, brightness target, bar count) is in the `CFG` block at
@@ -79,7 +99,7 @@ kiosk browser window on it. The browser's default audio input is set to the *mon
 of your current output (`PULSE_SOURCE=@DEFAULT_MONITOR@`), which the page feeds to
 Butterchurn through Web Audio.
 
-The lock screen can't run a browser, so `--lock-clock` installs a lock screen
+The lock screen can't run a browser, so the lock clock uses a lock screen
 wallpaper plugin that draws the clock on wide screens (and your usual image on the
 others), and a copy of Plasma's lock screen code that hides Plasma's own clock on wide
 screens only. That copy is rebuilt from your installed Plasma at every login; if a
@@ -89,7 +109,8 @@ Plasma update changes the code too much, it falls back to Plasma's original.
 
 Everything stays on your machine. The page only listens on 127.0.0.1. The only
 outside request is the temperature (every 15 minutes) from [Open-Meteo](https://open-meteo.com)
-for the configured location.
+for the configured location. On a computer shared by several accounts, note that
+other local users could ask your dashboard's port what you're playing.
 
 ## Credits and license
 

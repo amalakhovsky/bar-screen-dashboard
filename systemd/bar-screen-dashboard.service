@@ -5,9 +5,11 @@ After=graphical-session.target plasma-plasmashell.service
 
 [Service]
 Type=simple
+# System-wide settings first (install.sh --system), then the user's own, which win.
+EnvironmentFile=-/etc/bar-screen-dashboard/config.env
 EnvironmentFile=-%h/.config/bar-screen-dashboard/config.env
-ExecStartPre=-/usr/bin/python3 -I %h/.local/share/bar-screen-dashboard/lockshell.py --if-enabled
-ExecStart=/usr/bin/python3 -I %h/.local/share/bar-screen-dashboard/server.py
+ExecStartPre=-/usr/bin/python3 -I @APPDIR@/setup_user.py
+ExecStart=/usr/bin/python3 -I @APPDIR@/server.py
 Restart=on-failure
 RestartSec=5
 

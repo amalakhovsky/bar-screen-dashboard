@@ -41,7 +41,8 @@ def env(key, default=""):
 HOME = os.path.expanduser("~")
 BASE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(BASE, "web")
-PORT = int(env("PORT", "8765"))
+# One port per account, so several people logged in at once (user switching) don't clash.
+PORT = int(env("PORT") or 8765 + os.getuid() % 1000)
 SCREEN = env("SCREEN", "auto")             # auto | monitor name from EDID | output name (HDMI-1)
 MIN_RATIO = float(env("MIN_RATIO", "3"))   # "auto" picks the first output at least this wide
 BROWSER = env("BROWSER") or next((b for b in (shutil.which(n) for n in (
