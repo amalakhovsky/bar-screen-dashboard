@@ -111,8 +111,10 @@ function tickEvents() {
     const s = e.start * 1000, title = `<span class="t">${esc(e.title)}</span>`;
     if (now < s) {
       const m = Math.ceil((s - now) / 60000);
-      idle = `${CAL_ICON}<b>${hm(e.start)}</b>${title}${m <= 60 ? `<span>· in ${m} min</span>` : ""}`;
-      small = `${CAL_ICON}<b>${hm(e.start)}</b>${title}`;
+      // Tomorrow's first event, once today's are over (more than an hour away)
+      const day = m > 60 && new Date(s).toDateString() !== new Date(now).toDateString() ? "Tomorrow " : "";
+      idle = `${CAL_ICON}<b>${day}${hm(e.start)}</b>${title}${m <= 60 ? `<span>· in ${m} min</span>` : ""}`;
+      small = `${CAL_ICON}<b>${day}${hm(e.start)}</b>${title}`;
     } else {
       isNow = true;
       idle = `${CAL_ICON}<b>Now</b>${title}<span>· until ${hm(e.end)}</span>`;

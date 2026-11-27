@@ -87,7 +87,7 @@ system-wide install, each user runs `./uninstall.sh` and then an admin runs
 | `BAR_LAT`, `BAR_LON` | empty | Location for the temperature; empty = reuse the [Weather Glance](https://github.com/amalakhovsky/plasma-weather-glance) widget's location, if present |
 | `BAR_UNITS` | `auto` | `celsius`, `fahrenheit`, or `auto` (Weather Glance's setting, else your locale) |
 | `BAR_LOCK_CLOCK` | `0` | `1` = clock and temperature on the bar screen while locked (KDE Plasma 6; from the next login) |
-| `BAR_EVENTS` | `1` | Show today's next event from the [Next Event](https://github.com/amalakhovsky/plasma-next-event) widget, if installed; `0` = off |
+| `BAR_EVENTS` | `1` | Show the next event (today's, or tomorrow's first) from the [Next Event](https://github.com/amalakhovsky/plasma-next-event) widget, if installed; `0` = off |
 | `BAR_PORT` | `8765` + uid % 1000 | Local port (listens on 127.0.0.1 only); one per account by default |
 | `BAR_QUERY` | empty | Page options: `bars=0` (no bars), `debug`, `force=playing`, `cycle=12` (preview presets quickly), `demo` (made-up track and cover art, for screenshots) |
 

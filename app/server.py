@@ -268,7 +268,7 @@ _events = {"mtime": 0, "data": None}
 
 
 def current_events():
-    """Today's remaining events from the Next Event widget's cache, or [] (re-read on change)."""
+    """Remaining events (today's, then tomorrow's) from the Next Event widget's cache, or [] (re-read on change)."""
     if not SHOW_EVENTS:
         return []
     try:
