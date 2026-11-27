@@ -22,6 +22,8 @@ clock with the date and outside temperature.
   speakers/headphones play. With Bluetooth headphones it delays the visuals to match
   their lag.
 - **Small clock and outside temperature** in the corner.
+- **Next calendar event** under the date (or the corner clock), pulsing at its reminder
+  in step with the [Next Event](https://github.com/amalakhovsky/plasma-next-event) panel widget, if you use it.
 - **Hands-off**: starts with your session, appears when the screen is connected and
   disappears when it's unplugged; stays put when you switch virtual desktops; never
   steals keyboard focus; pauses while the session is locked or the monitors are asleep.
@@ -85,6 +87,7 @@ system-wide install, each user runs `./uninstall.sh` and then an admin runs
 | `BAR_LAT`, `BAR_LON` | empty | Location for the temperature; empty = reuse the [Weather Glance](https://github.com/amalakhovsky/plasma-weather-glance) widget's location, if present |
 | `BAR_UNITS` | `auto` | `celsius`, `fahrenheit`, or `auto` (Weather Glance's setting, else your locale) |
 | `BAR_LOCK_CLOCK` | `0` | `1` = clock and temperature on the bar screen while locked (KDE Plasma 6; from the next login) |
+| `BAR_EVENTS` | `1` | Show today's next event from the [Next Event](https://github.com/amalakhovsky/plasma-next-event) widget, if installed; `0` = off |
 | `BAR_PORT` | `8765` + uid % 1000 | Local port (listens on 127.0.0.1 only); one per account by default |
 | `BAR_QUERY` | empty | Page options: `bars=0` (no bars), `debug`, `force=playing`, `cycle=12` (preview presets quickly), `demo` (made-up track and cover art, for screenshots) |
 

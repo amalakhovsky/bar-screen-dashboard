@@ -59,6 +59,9 @@ WEATHER_STALE = 90 * 60      # hide the temperature if the last good read is old
 # The lock screen can't make network requests, so the temperature is handed to it as a
 # file name in this folder ("temp_16"); its wallpaper plugin watches the folder.
 LOCKINFO = os.path.join(CACHE_DIR, "lockinfo")
+# Today's events written by the Next Event panel widget (plasma-next-event), if installed.
+EVENTS_FILE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "next-event", "today.json")
+SHOW_EVENTS = env("EVENTS", "1") not in ("0", "no", "false", "off")
 
 state_lock = threading.Lock()
 state = {"status": "Stopped"}
@@ -259,6 +262,28 @@ def poll_weather():
             weather.update(temp=None)
             wait = 120
         time.sleep(wait)
+
+
+_events = {"mtime": 0, "data": None}
+
+
+def current_events():
+    """Today's remaining events from the Next Event widget's cache, or [] (re-read on change)."""
+    if not SHOW_EVENTS:
+        return []
+    try:
+        m = os.stat(EVENTS_FILE).st_mtime
+        if m != _events["mtime"]:
+            with open(EVENTS_FILE) as f:
+                _events.update(mtime=m, data=json.load(f))
+    except (OSError, ValueError):
+        return []
+    d = _events["data"] or {}
+    if d.get("date") != time.strftime("%Y-%m-%d"):
+        return []
+    now = time.time()
+    return [{k: e.get(k) for k in ("id", "title", "start", "end", "remindAt")}
+            for e in d.get("events", []) if e.get("end", 0) > now]
 
 
 def current_temp():
@@ -462,7 +487,7 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/state":
             note_page(u.query)
             with state_lock:
-                body = json.dumps(dict(state, temp=current_temp(), hidden=view["hidden"])).encode()
+                body = json.dumps(dict(state, temp=current_temp(), events=current_events(), hidden=view["hidden"])).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

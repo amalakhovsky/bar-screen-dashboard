@@ -74,6 +74,22 @@ body.paused #fill { background: var(--dim); }
 #idleTime { font-size: 150px; font-weight: 200; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
             color: rgba(232,236,246,0.85); }
 #idleDate { font-size: 30px; color: var(--dim); margin-top: -6px; }
+/* Next event (from the Next Event panel widget). Pulses amber four times at its reminder. */
+.evline { display: inline-flex; align-items: center; gap: 12px; padding: 3px 14px; border-radius: 10px;
+          color: var(--dim); white-space: nowrap; max-width: 900px; }
+.evline:empty { display: none; }
+.evline b { color: #e8ecf6; font-weight: 600; }
+.evline .t { overflow: hidden; text-overflow: ellipsis; }
+.evline svg { width: 0.95em; height: 0.95em; fill: currentColor; flex: none; }
+.evline.now b { color: #9fd4b3; }
+#evIdle { font-size: 27px; margin-top: 12px; }
+#evSmall { position: absolute; right: 22px; top: 76px; font-size: 21px; max-width: 520px;
+           text-shadow: 0 2px 10px rgba(0,0,0,0.7); transition: opacity 1.5s ease; }
+body.nothing #evSmall { opacity: 0; }
+@keyframes evPulse { 0%, 100% { background: transparent; } 45% { background: rgba(240,180,90,0.24); } }
+@keyframes evPulseText { 0%, 100% { color: inherit; } 45% { color: #f0b45a; } }
+.evline.blink { animation: evPulse 1.1s ease-in-out 4; }
+.evline.blink b, .evline.blink .t, .evline.blink svg { animation: evPulseText 1.1s ease-in-out 4; }
 body.nothing #idleClock { opacity: 1; }
 body.nothing #clockSmall { opacity: 0; }
 

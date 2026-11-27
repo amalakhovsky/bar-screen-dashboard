@@ -79,6 +79,58 @@ function setTemp(c) {
 }
 setInterval(tickClock, 1000); tickClock();
 
+// ------------------------------------------------------ next event ------
+// Same rules as the panel widget: the next event today, or one that started under
+// 15 minutes ago ("Now"); a 4-pulse at the event's last reminder, in step with the panel.
+let events = [], evFired = {}, evFocus = null;
+const EV_NOW_MS = 15 * 60000;
+const CAL_ICON = '<svg viewBox="0 0 22 22"><path d="M6 1.5h2V4h6V1.5h2V4h2.2A1.8 1.8 0 0 1 20 5.8v12.4a1.8 1.8 0 0 1-1.8 1.8H3.8A1.8 1.8 0 0 1 2 18.2V5.8A1.8 1.8 0 0 1 3.8 4H6zM4 9v9h14V9zm2.5 2h3v3h-3z"/></svg>';
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function hm(sec) { return new Date(sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function currentEvent(now) {
+  if (evFocus) return evFocus;
+  return events.find((e) => now < e.end * 1000 && (now < e.start * 1000 || now - e.start * 1000 < EV_NOW_MS)) || null;
+}
+let evShown = "";
+function tickEvents() {
+  const now = Date.now();
+  for (const e of events) {
+    if (e.remindAt == null) continue;
+    const t = e.remindAt * 1000, key = e.id + ":" + e.remindAt;
+    if (now >= t && now - t < 90000 && !evFired[key]) {
+      evFired[key] = true; evFocus = e;
+      for (const el of [$("evIdle"), $("evSmall")]) {
+        el.classList.remove("blink"); void el.offsetWidth; el.classList.add("blink");
+      }
+      setTimeout(() => { evFocus = null; }, 4400);
+    }
+  }
+  const e = currentEvent(now);
+  let idle = "", small = "", isNow = false;
+  if (e) {
+    const s = e.start * 1000, title = `<span class="t">${esc(e.title)}</span>`;
+    if (now < s) {
+      const m = Math.ceil((s - now) / 60000);
+      idle = `${CAL_ICON}<b>${hm(e.start)}</b>${title}${m <= 60 ? `<span>· in ${m} min</span>` : ""}`;
+      small = `${CAL_ICON}<b>${hm(e.start)}</b>${title}`;
+    } else {
+      isNow = true;
+      idle = `${CAL_ICON}<b>Now</b>${title}<span>· until ${hm(e.end)}</span>`;
+      small = `${CAL_ICON}<b>Now</b>${title}`;
+    }
+  }
+  const key = idle + "|" + small;
+  if (key !== evShown) {
+    evShown = key;
+    $("evIdle").innerHTML = idle; $("evSmall").innerHTML = small;
+    $("evIdle").classList.toggle("now", isNow); $("evSmall").classList.toggle("now", isNow);
+  }
+}
+for (const el of ["evIdle", "evSmall"]) $(el).addEventListener("animationend", (ev) => {
+  if (ev.target.id === el) $(el).classList.remove("blink");
+});
+setInterval(tickEvents, 1000);
+
 // ------------------------------------------------------- now playing ------
 let np = { status: "Stopped" };
 let pausedSince = 0;
@@ -150,6 +202,7 @@ setInterval(updateProgress, 250);
 const DEMO = {
   status: "Playing", player: "spotify", title: "Track Title", artist: "Artist Name",
   lengthUs: 245e6, positionUs: 92e6, sampledAt: Date.now(), rate: 1,
+  events: [{ id: "demo", title: "Dentist", start: Date.now() / 1000 + 25 * 60, end: Date.now() / 1000 + 70 * 60, remindAt: null }],
   art: "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
     '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
@@ -168,6 +221,7 @@ async function poll() {
     if (params.has("demo")) Object.assign(np, DEMO);   // screenshots without real track info
     render();
     setTemp(np.temp);
+    events = np.events || [];
     setHidden(!!np.hidden);
     setDelay(np.bluetooth ? CFG.btDelay : 0);
   } catch (e) { /* server restarting; keep last state */ }
