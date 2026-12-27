@@ -2,7 +2,8 @@
 # Remove the bar screen dashboard.
 #   ./uninstall.sh            for you: undoes your lock clock, removes a
 #                             single-user install; with a system-wide install it is turned
-#                             off for you only (systemctl --user mask)
+#                             off for you only (systemctl --user mask); if you have both,
+#                             the first run removes yours and leaves you on the shared one
 #   ./uninstall.sh --purge    ... and deletes your settings (and the browser
 #                             profile left by versions before 2.0)
 #   sudo ./uninstall.sh --system
@@ -36,12 +37,14 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/$NAME"
 UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DROPINS=("$UNITDIR/plasma-kwin_wayland.service.d/bar-screen-lock.conf" "$UNITDIR/plasma-ksmserver.service.d/bar-screen-lock.conf")
 
+SWITCH=0      # had a single-user install on top of the system-wide one: go over to that one
 systemctl --user stop $NAME.service >/dev/null 2>&1
 if [ -f "$UNITDIR/$NAME.service" ] && [ ! -L "$UNITDIR/$NAME.service" ]; then
     systemctl --user disable $NAME.service >/dev/null 2>&1
     rm -f "$UNITDIR/$NAME.service"
+    [ -f /etc/systemd/user/$NAME.service ] && SWITCH=1
 fi
-if [ -f /etc/systemd/user/$NAME.service ]; then
+if ((!SWITCH)) && [ -f /etc/systemd/user/$NAME.service ]; then
     systemctl --user mask $NAME.service >/dev/null 2>&1
     echo "Turned off for you (system-wide install stays for others; undo: systemctl --user unmask $NAME)."
 fi
@@ -81,4 +84,9 @@ rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/$NAME"
 if ((PURGE)); then
     rm -rf "${CONF:?}" "${STATE:?}"
 fi
-echo "Removed $NAME for $(id -un)."
+if ((SWITCH)); then
+    systemctl --user start $NAME.service
+    echo "Removed your own copy; you now use the system-wide install. (Run this again to turn that off for you.)"
+else
+    echo "Removed $NAME for $(id -un)."
+fi
