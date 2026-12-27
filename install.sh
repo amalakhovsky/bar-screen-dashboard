@@ -4,7 +4,7 @@
 #   ./install.sh --lock-clock           ... plus the clock on the bar screen while locked (KDE Plasma)
 #   sudo ./install.sh --system          for every account on this computer
 #   sudo ./install.sh --system --lock-clock
-# Each account's own bits (window rule, lock clock) are set up at that account's login.
+# Builds the program first. Each account's lock clock is set up at that account's login.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -32,30 +32,50 @@ else
     UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 fi
 
-# ---- checks
+# ---- build
 missing=()
-for c in python3 xrandr xset pactl systemctl; do command -v "$c" >/dev/null || missing+=("$c"); done
-python3 -c 'import gi; gi.require_version("Gio", "2.0")' 2>/dev/null || missing+=("python3-gi (PyGObject)")
-if ((${#missing[@]})); then echo "Missing: ${missing[*]}" >&2; exit 1; fi
-[ "${XDG_SESSION_TYPE:-x11}" = "x11" ] || echo "Note: this needs an X11 session (it uses xrandr); ${XDG_SESSION_TYPE} is not supported yet."
-command -v google-chrome >/dev/null || command -v google-chrome-stable >/dev/null || command -v chromium >/dev/null \
-    || command -v chromium-browser >/dev/null || command -v brave-browser >/dev/null \
-    || echo "Note: no Chrome/Chromium found; install one or set BAR_BROWSER in $CONF/config.env."
+for c in cmake c++ make git pkg-config wayland-scanner; do command -v "$c" >/dev/null || missing+=("$c"); done
+if command -v pkg-config >/dev/null; then
+    for m in wayland-client wayland-egl wayland-protocols egl opengl gio-unix-2.0 pangocairo gdk-pixbuf-2.0 \
+             libpulse libpulse-mainloop-glib libcurl; do
+        pkg-config --exists "$m" || missing+=("$m")
+    done
+fi
+if ((${#missing[@]})); then
+    echo "Missing for the build: ${missing[*]}" >&2
+    echo "On Debian/Ubuntu: sudo apt install build-essential cmake git pkg-config libwayland-dev libwayland-bin" \
+         "wayland-protocols libegl-dev libopengl-dev libglib2.0-dev libpango1.0-dev libgdk-pixbuf-2.0-dev" \
+         "libpulse-dev libcurl4-openssl-dev" >&2
+    exit 1
+fi
 if ((LOCK)) && ! command -v kwriteconfig6 >/dev/null; then
     echo "--lock-clock needs KDE Plasma 6" >&2; exit 1
 fi
+echo "Building (the first time takes a few minutes and downloads projectM)..."
+build() { cmake -S . -B build >/dev/null && cmake --build build -j"$(nproc)" >build/build.log 2>&1 || { tail -30 build/build.log >&2; return 1; }; }
+ADMIN="${SUDO_USER:-}"
+[ -n "${PKEXEC_UID:-}" ] && ADMIN=$(id -nu "$PKEXEC_UID")
+if ((SYSTEM)) && [ -n "$ADMIN" ] && [ "$ADMIN" != root ]; then
+    runuser -u "$ADMIN" -- bash -c "$(declare -f build); build"      # no root-owned files in your copy
+else
+    build
+fi
 
-# ---- app files
+# ---- program and data
 mkdir -p "$DEST"
-rm -rf "${DEST:?}/web" "${DEST:?}/__pycache__"
-cp -r app/. "$DEST/"
-rm -rf "${DEST:?}/__pycache__"
+rm -rf "${DEST:?}/data" "${DEST:?}/lockscreen"
+rm -rf "${DEST:?}/web" "${DEST:?}/__pycache__" "$DEST/server.py" "$DEST/setup_user.py" "$DEST/lockshell.py"   # before 2.0
+install -m 755 -s build/bar-screen-dashboard "$DEST/bar-screen-dashboard.new"
+mv -f "$DEST/bar-screen-dashboard.new" "$DEST/bar-screen-dashboard"      # works while the old one runs
+cp -r data "$DEST/data"
+mkdir -p "$DEST/lockscreen"
+cp lockscreen/*.py "$DEST/lockscreen/"
 
 # ---- lock screen wallpaper plugin (draws the clock on the bar screen while locked)
 if command -v kwriteconfig6 >/dev/null; then
     mkdir -p "$WALLDIR"
     rm -rf "${WALLDIR:?}/org.kde.barscreenlock"
-    cp -r lock-wallpaper "$WALLDIR/org.kde.barscreenlock"
+    cp -r lockscreen/wallpaper "$WALLDIR/org.kde.barscreenlock"
 fi
 
 # ---- settings
@@ -71,6 +91,7 @@ fi
 
 # ---- service
 mkdir -p "$UNITDIR"
+[ -L "$UNITDIR/$NAME.service" ] && rm -f "$UNITDIR/$NAME.service"        # masked by ./uninstall.sh: turn it on again
 sed "s|@APPDIR@|$DEST|g" systemd/$NAME.service >"$UNITDIR/$NAME.service"
 if ((SYSTEM)); then
     chmod -R a+rX "$DEST" "$WALLDIR/org.kde.barscreenlock" "$CONF" 2>/dev/null || true
@@ -83,6 +104,7 @@ if ((SYSTEM)); then
                              "that user can run ./uninstall.sh (keeps settings) to switch over."
     done
 else
+    if [ -z "${WAYLAND_DISPLAY:-}" ]; then echo "Note: this isn't a Wayland session; the dashboard will start in the next one that is."; fi
     systemctl --user daemon-reload
     systemctl --user enable $NAME.service >/dev/null 2>&1
     systemctl --user restart $NAME.service

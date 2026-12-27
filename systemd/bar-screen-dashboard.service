@@ -1,17 +1,21 @@
 [Unit]
 Description=Bar screen dashboard (now playing + visualizer on a wide secondary screen)
 PartOf=graphical-session.target
-After=graphical-session.target plasma-plasmashell.service
+After=graphical-session.target
 
 [Service]
 Type=simple
 # System-wide settings first (install.sh --system), then the user's own, which win.
 EnvironmentFile=-/etc/bar-screen-dashboard/config.env
 EnvironmentFile=-%h/.config/bar-screen-dashboard/config.env
-ExecStartPre=-/usr/bin/python3 -I @APPDIR@/setup_user.py
-ExecStart=/usr/bin/python3 -I @APPDIR@/server.py
+ExecStartPre=-/usr/bin/python3 -I @APPDIR@/lockscreen/setup_user.py
+ExecStart=@APPDIR@/bar-screen-dashboard
 Restart=on-failure
-RestartSec=5
+RestartSec=3
+# 3 = this session can't show it (X11, or no layer shell); trying again won't help. The lock
+# screen setup above still runs there, so its copy of Plasma's lock screen stays up to date.
+RestartPreventExitStatus=3
+SuccessExitStatus=3
 
 [Install]
 WantedBy=graphical-session.target

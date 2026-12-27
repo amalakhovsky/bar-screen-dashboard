@@ -11,9 +11,8 @@ setup_user.py). If a Plasma update changes the file so the patch no longer
 applies, the original file is used unchanged: worst case two clocks, never a broken
 lock screen.
 
-ksmserver (which starts the lock screen) is pointed at this package with
-PLASMA_DEFAULT_SHELL in ~/.config/systemd/user/plasma-ksmserver.service.d/bar-screen-lock.conf
-(written by setup_user.py).
+The program that starts the lock screen (KWin on Wayland, ksmserver on X11) is pointed at
+this package with PLASMA_DEFAULT_SHELL in a systemd drop-in written by setup_user.py.
 """
 import json
 import os
