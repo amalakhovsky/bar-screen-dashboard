@@ -24,12 +24,14 @@ if ((SYSTEM)); then
     WALLDIR=/usr/local/share/plasma/wallpapers
     CONF=/etc/$NAME
     UNITDIR=/etc/systemd/user
+    APPS=/usr/local/share/applications
 else
     [ "$(id -u)" != 0 ] || { echo "Run without sudo for a single-user install, or use --system." >&2; exit 1; }
     DEST="${XDG_DATA_HOME:-$HOME/.local/share}/$NAME"
     WALLDIR="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers"
     CONF="${XDG_CONFIG_HOME:-$HOME/.config}/$NAME"
     UNITDIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 fi
 
 # ---- build
@@ -93,8 +95,10 @@ fi
 mkdir -p "$UNITDIR"
 [ -L "$UNITDIR/$NAME.service" ] && rm -f "$UNITDIR/$NAME.service"        # masked by ./uninstall.sh: turn it on again
 sed "s|@APPDIR@|$DEST|g" systemd/$NAME.service >"$UNITDIR/$NAME.service"
+mkdir -p "$APPS"
+sed "s|@APPDIR@|$DEST|g" systemd/$NAME.desktop >"$APPS/$NAME.desktop"      # lets it move the pointer (BAR_SLEEP_CLOCK)
 if ((SYSTEM)); then
-    chmod -R a+rX "$DEST" "$WALLDIR/org.kde.barscreenlock" "$CONF" 2>/dev/null || true
+    chmod -R a+rX "$DEST" "$WALLDIR/org.kde.barscreenlock" "$CONF" "$APPS/$NAME.desktop" 2>/dev/null || true
     systemctl --global enable $NAME.service
     echo "Installed for every account. Each one gets it at their next login (or now with:"
     echo "  systemctl --user daemon-reload && systemctl --user restart $NAME)"

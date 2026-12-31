@@ -41,6 +41,11 @@ public:
 
     void setPaused(bool p);                      // stop drawing (session locked)
     void setFps(double fps) { fps_ = fps; }
+    // The only screen that is on: stay above windows that KWin moved here, and take the key press
+    // that wakes the others, so it doesn't end up in a document.
+    void setOnTop(bool top, bool keyboard);
+    wl_display *display() const { return display_; }
+    std::string outputName() const { return on_ ? on_->name : ""; }
     bool open() const { return eglWindow_ != nullptr; }
 
     // Wayland event entry points (public for the C listener tables)

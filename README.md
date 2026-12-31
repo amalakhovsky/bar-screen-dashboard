@@ -32,6 +32,9 @@ clock with the date and outside temperature.
 - **Lock screen clock** (optional, KDE Plasma): while locked, the bar screen shows the
   same clock, date and temperature instead of a squeezed lock screen.
 
+- **Sleep clock** (optional, KDE Plasma): some bar screens never turn their backlight off. When
+  your monitors go to sleep, this one can keep showing the clock while the others sleep.
+
 ## Requirements
 
 - Linux with a **Wayland** session whose compositor supports `wlr-layer-shell`: KDE Plasma,
@@ -103,6 +106,7 @@ system-wide install, each user runs `./uninstall.sh` and then an admin runs
 | `BAR_LAT`, `BAR_LON` | empty | Location for the temperature; empty = reuse the [Weather Glance](https://github.com/amalakhovsky/plasma-weather-glance) widget's location, if present |
 | `BAR_UNITS` | `auto` | `celsius`, `fahrenheit`, or `auto` (Weather Glance's setting, else your locale) |
 | `BAR_LOCK_CLOCK` | `0` | `1` = clock and temperature on the bar screen while locked (KDE Plasma 6; from the next login) |
+| `BAR_SLEEP_CLOCK` | `0` | `1` = keep the bar screen on while the other monitors sleep (KDE Plasma 6; see below) |
 | `BAR_EVENTS` | `1` | Show the next event (today's, or tomorrow's first) from the [Next Event](https://github.com/amalakhovsky/plasma-next-event) widget, if installed; `0` = off |
 | `BAR_QUERY` | empty | Extra options, joined with `&`: `bars=0` (no bars), `debug`, `force=playing`, `cycle=12` (preview presets quickly), `demo` (made-up track and cover art, for screenshots) |
 
@@ -125,6 +129,24 @@ others), and a copy of Plasma's lock screen code that hides Plasma's own clock o
 screens only. That copy is rebuilt from your installed Plasma at every login; if a
 Plasma update changes the code too much, it falls back to Plasma's original.
 
+### Sleep clock
+
+KWin puts all screens to sleep or none, so with `BAR_SLEEP_CLOCK=1` the dashboard waits until
+they are asleep (after your usual power settings), disables the other monitors, which keeps them
+asleep, and wakes the bar screen. The first key or mouse movement turns the others back on with
+the same position and priority; KWin puts the windows back. It also moves the pointer to the main
+monitor, so the lock screen asks for the password there, and for a few seconds it corrects the
+layout if KDE's power manager sends KWin an outdated one while undimming. The bar screen is never
+restored as the main screen. To move the pointer, the installer adds a hidden
+`bar-screen-dashboard.desktop` that lets the program send pointer input to KWin. What to restore is saved to
+`~/.local/state/bar-screen-dashboard/sleeping-monitors` first, and is also restored when the
+program stops, crashes or starts. If a monitor ever stays dark, this turns it on (use its name
+from `kscreen-doctor -o`):
+
+```sh
+kscreen-doctor output.HDMI-A-1.enable
+```
+
 ## Privacy
 
 Everything stays on your machine; nothing listens on the network. The only outside requests are
@@ -138,4 +160,4 @@ GPL-3.0-or-later. Built with [projectM](https://github.com/projectM-visualizer/p
 the build. The presets in `data/presets` are by the authors in their file names, and the
 textures come from projectM's Milkdrop texture pack; they have circulated freely with Milkdrop
 for two decades without a formal license.
-`protocols/wlr-layer-shell-unstable-v1.xml` has its own license inside.
+The files in `protocols/` have their own licenses inside.

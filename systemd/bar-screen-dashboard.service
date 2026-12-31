@@ -10,6 +10,8 @@ EnvironmentFile=-/etc/bar-screen-dashboard/config.env
 EnvironmentFile=-%h/.config/bar-screen-dashboard/config.env
 ExecStartPre=-/usr/bin/python3 -I @APPDIR@/lockscreen/setup_user.py
 ExecStart=@APPDIR@/bar-screen-dashboard
+# However it stopped: turn monitors back on that BAR_SLEEP_CLOCK had off (usually nothing to do)
+ExecStopPost=-@APPDIR@/bar-screen-dashboard --wake
 Restart=on-failure
 RestartSec=3
 # 3 = this session can't show it (X11, or no layer shell); trying again won't help. The lock

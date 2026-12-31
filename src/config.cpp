@@ -75,6 +75,8 @@ Config Config::load() {
     c.clock = get("CLOCK", c.clock);
     const std::string ev = get("EVENTS", "1");
     c.events = !(ev == "0" || ev == "no" || ev == "false" || ev == "off");
+    const std::string sl = get("SLEEP_CLOCK", "0");
+    c.sleepClock = sl == "1" || sl == "yes" || sl == "true" || sl == "on";
     std::string q = get("QUERY", "");
     if (!q.empty() && q[0] == '?') q.erase(0, 1);
     for (size_t p = 0; p < q.size();) {

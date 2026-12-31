@@ -7,19 +7,37 @@
 #include <clocale>
 #include <cstring>
 #include <filesystem>
+#include <memory>
 
 #include "audio.h"
 #include "config.h"
 #include "feeds.h"
 #include "media.h"
 #include "scene.h"
+#include "sleepclock.h"
 #include "window.h"
 
+// Turns monitors back on that the sleep clock left off, if any (see sleepclock.h).
+static int wakeMonitors() {
+    if (!SleepClock::pending()) return 0;
+    wl_display *d = wl_display_connect(nullptr);
+    if (!d) return 1;                   // no session; the next start does it
+    bool ok;
+    {
+        SleepClock s(d);
+        ok = s.restoreNow();
+    }
+    wl_display_disconnect(d);
+    return ok ? 0 : 1;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--wake")) return wakeMonitors();
     if (argc > 1) {
         const bool help = !strcmp(argv[1], "--help") || !strcmp(argv[1], "-h");
-        printf("Usage: bar-screen-dashboard\n"
+        printf("Usage: bar-screen-dashboard [--wake]\n"
                "Shows the dashboard on the bar screen (Wayland). Settings: ~/.config/bar-screen-dashboard/config.env\n"
+               "--wake turns monitors back on if BAR_SLEEP_CLOCK left them off.\n"
                "Signal USR1 saves a screenshot to ~/.cache/bar-screen-dashboard/screenshot.png\n");
         return help ? 0 : 2;
     }
@@ -50,14 +68,15 @@ int main(int argc, char **argv) {
         Weather weather(cfg);
         Events events(cfg.events);
         Scene scene(cfg, audio, media, weather, events);
+        std::unique_ptr<SleepClock> sleep;
         Window window(cfg);
         bool locked = false, showing = true;
 
         auto update = [&] { audio.setActive(scene.wantsAudio() && window.open() && showing && !locked); };
         audio.onSamples = [&](const float *s, int n) { scene.feed(s, n); };
         media.onChange = [&] { scene.trackChanged(); update(); };
-        window.onOpen = [&](int w, int h) { showing = true; scene.open(w, h); };
-        window.onClose = [&] { scene.close(); audio.setActive(false); };
+        window.onOpen = [&](int w, int h) { showing = true; scene.open(w, h); if (sleep) sleep->barChanged(); };
+        window.onClose = [&] { scene.close(); audio.setActive(false); if (sleep) sleep->barChanged(); };
         window.onVisible = [&](bool v) { showing = v; update(); };
         window.onDraw = [&] {
             scene.draw();
@@ -70,6 +89,7 @@ int main(int argc, char **argv) {
             locked = on;
             logf(on ? "session locked; paused" : "session unlocked");
             window.setPaused(on);
+            if (sleep) sleep->lockChanged(on);
             update();
         });
         auto quit = [](gpointer l) -> gboolean { g_main_loop_quit(static_cast<GMainLoop *>(l)); return G_SOURCE_CONTINUE; };
@@ -83,8 +103,18 @@ int main(int argc, char **argv) {
             return G_SOURCE_CONTINUE;
         }, &scene);
         if (!window.connect()) return 3;      // not a session we can run in; don't restart
+        if (cfg.sleepClock || SleepClock::pending()) {
+            sleep = std::make_unique<SleepClock>(window.display());
+            sleep->barName = [&] { return window.outputName(); };
+            sleep->onNight = [&](bool on) { window.setOnTop(on, on); };
+            sleep->lockChanged(locked);
+            if (cfg.sleepClock && sleep->supported()) sleep->enable();
+            else if (cfg.sleepClock) logf("BAR_SLEEP_CLOCK needs KDE's KWin; ignored");
+        }
         g_main_loop_run(loop);
         logf("closing");
+        if (sleep) sleep->restoreNow();
+        sleep.reset();
     }
     return 0;
 }

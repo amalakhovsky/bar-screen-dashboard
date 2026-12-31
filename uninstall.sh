@@ -24,7 +24,7 @@ done
 if ((SYSTEM)); then
     [ "$(id -u)" = 0 ] || { echo "--system needs root: sudo $0 --system" >&2; exit 1; }
     systemctl --global disable $NAME.service >/dev/null 2>&1
-    rm -f /etc/systemd/user/$NAME.service
+    rm -f /etc/systemd/user/$NAME.service /usr/local/share/applications/$NAME.desktop
     rm -rf /usr/local/share/$NAME /usr/local/share/plasma/wallpapers/org.kde.barscreenlock
     ((PURGE)) && rm -rf /etc/$NAME
     echo "Removed the system-wide install. Running dashboards stop at each user's next login."
@@ -80,6 +80,7 @@ fi
 rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers/org.kde.barscreenlock"
 
 rm -rf "${DEST:?}"
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/$NAME.desktop"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/$NAME"
 if ((PURGE)); then
     rm -rf "${CONF:?}" "${STATE:?}"

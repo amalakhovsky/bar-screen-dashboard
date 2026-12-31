@@ -40,7 +40,12 @@ set(PROTO_SRC)
 foreach(xml
     ${WL_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml
     ${WL_PROTOCOLS}/stable/viewporter/viewporter.xml
-    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-layer-shell-unstable-v1.xml)
+    ${WL_PROTOCOLS}/staging/ext-idle-notify/ext-idle-notify-v1.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-layer-shell-unstable-v1.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/dpms.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/fake-input.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kde-output-device-v2.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kde-output-management-v2.xml)
   get_filename_component(n ${xml} NAME_WE)
   add_custom_command(OUTPUT ${PROTO_DIR}/${n}.h ${PROTO_DIR}/${n}.c
     COMMAND ${WAYLAND_SCANNER} client-header ${xml} ${PROTO_DIR}/${n}.h
@@ -51,7 +56,7 @@ endforeach()
 
 add_executable(bar-screen-dashboard
   src/main.cpp src/config.cpp src/window.cpp src/audio.cpp src/media.cpp src/feeds.cpp
-  src/paint.cpp src/visualizer.cpp src/scene.cpp ${PROTO_SRC})
+  src/paint.cpp src/visualizer.cpp src/scene.cpp src/sleepclock.cpp ${PROTO_SRC})
 target_include_directories(bar-screen-dashboard PRIVATE ${PROTO_DIR})
 target_compile_options(bar-screen-dashboard PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers>)
 target_link_libraries(bar-screen-dashboard PRIVATE PkgConfig::DEPS projectM nlohmann_json::nlohmann_json)

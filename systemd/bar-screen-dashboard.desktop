@@ -1,0 +1,8 @@
+[Desktop Entry]
+# Not an app to start: KWin reads here that the dashboard may move the pointer. BAR_SLEEP_CLOCK
+# uses it to put the pointer back on the main screen when the monitors wake up.
+Type=Application
+Name=Bar screen dashboard
+Exec=@APPDIR@/bar-screen-dashboard
+NoDisplay=true
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input

@@ -203,6 +203,15 @@ void Window::openOn(Output *o) {
     logf("opening on %s (%s), %dx%d", o->name.c_str(), o->description.c_str(), o->w(), o->h());
 }
 
+void Window::setOnTop(bool top, bool keyboard) {
+    if (!layer_ || !eglWindow_) return;
+    zwlr_layer_surface_v1_set_layer(layer_, top ? ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY : cfg_.layer == "top" ? ZWLR_LAYER_SHELL_V1_LAYER_TOP
+                                                                                                         : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
+    zwlr_layer_surface_v1_set_keyboard_interactivity(layer_, keyboard ? ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE
+                                                                      : ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
+    wl_surface_commit(surface_);
+}
+
 void Window::configured(uint32_t serial, uint32_t w, uint32_t h) {
     zwlr_layer_surface_v1_ack_configure(layer_, serial);
     if (!w || !h) return;

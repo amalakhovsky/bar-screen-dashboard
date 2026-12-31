@@ -9,6 +9,7 @@ struct Config {
     std::string layer = "bottom";    // bottom: windows can cover it; top: it covers windows
     std::string lat, lon, units = "auto", clock = "auto";
     bool events = true;
+    bool sleepClock = false;         // keep the bar screen on while the other monitors sleep
     std::map<std::string, std::string> query;   // BAR_QUERY: bars=0, debug, force=playing, cycle=12, demo
 
     bool bars() const { auto i = query.find("bars"); return i == query.end() || i->second != "0"; }
